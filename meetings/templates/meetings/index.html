@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Notes: transcripts to summaries and action items</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#16202e;--muted:#5d6b7e;--line:#e3e7ef;--brand:#2459d6;--brand-ink:#fff;--soft:#eaf0ff;--ok:#157347;--bad:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141c;--card:#171e29;--ink:#e8edf5;--muted:#9aa7ba;--line:#273142;--brand:#5b8cff;--brand-ink:#0b1220;--soft:#1c2740;--ok:#4cc38a;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+a{color:var(--brand)}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:700;font-size:18px}.logo span{color:var(--brand)}
+nav{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:14px}
+.wrap{max-width:1100px;margin:0 auto;padding:24px}
+.hero{text-align:center;padding:40px 12px 24px}
+.hero h1{font-size:clamp(26px,4vw,40px);margin:0 0 12px;line-height:1.2}
+.hero p{color:var(--muted);max-width:640px;margin:0 auto 24px;font-size:17px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:24px 0}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.step b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--brand);margin-bottom:8px}
+.step h3{margin:0 0 4px;font-size:16px}.step p{margin:0;color:var(--muted);font-size:14px}
+button,.btn{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 16px}
+button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
+button.big{padding:13px 26px;font-size:16px}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.authbox{max-width:420px;margin:28px auto 0}
+.authbox h3{margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:150px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.layout{display:grid;grid-template-columns:320px 1fr;gap:20px}
+@media(max-width:820px){.layout{grid-template-columns:1fr}}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.item{text-align:left;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.item.active{border-color:var(--brand);background:var(--soft)}
+.item small{display:block;color:var(--muted)}
+.badge{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--brand)}
+h2{margin:0 0 4px;font-size:22px}
+.muted{color:var(--muted);font-size:14px}
+.section{margin-top:22px}.section h3{margin:0 0 8px;font-size:15px}
+.summary{background:var(--soft);border-radius:12px;padding:14px 16px;margin-top:10px}
+.todo{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.todo input{width:20px;height:20px;margin-top:2px}
+.todo.done span{text-decoration:line-through;color:var(--muted)}
+.todo small{color:var(--muted);display:block}
+.hidden{display:none!important}
+.empty{text-align:center;color:var(--muted);padding:40px 12px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:28px 12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Meeting<span>Notes</span></div>
+  <nav>
+    <a href="/api/docs/" target="_blank" rel="noopener">API docs</a>
+    <a href="https://github.com/shreyagilda" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://shreyagilda.netlify.app" target="_blank" rel="noopener">Portfolio</a>
+    <span id="who" class="hidden"></span>
+    <button id="logout" class="hidden">Log out</button>
+  </nav>
+</header>
+
+<main class="wrap">
+  <!-- Landing / login -->
+  <section id="landing">
+    <div class="hero">
+      <h1>Turn meeting transcripts into summaries and action items</h1>
+      <p>Paste what was said in a meeting. The app writes a short summary and pulls out who needs to do what, so nothing gets lost.</p>
+      <button id="demo" class="primary big">Try the live demo</button>
+      <div class="muted" style="margin-top:10px">No sign-up. It creates a temporary guest account with a sample meeting.</div>
+    </div>
+    <div class="steps">
+      <div class="step"><b>1</b><h3>Add a meeting</h3><p>Give it a title, date and the people involved.</p></div>
+      <div class="step"><b>2</b><h3>Paste the transcript</h3><p>Copy the notes or recording text into the box.</p></div>
+      <div class="step"><b>3</b><h3>Get the results</h3><p>See the summary and a tickable list of action items.</p></div>
+    </div>
+    <div class="card authbox">
+      <h3 id="authTitle">Log in</h3>
+      <form id="authForm">
+        <label for="u">Username</label><input id="u" autocomplete="username" required>
+        <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required minlength="8">
+        <div class="row" style="margin-top:14px">
+          <button class="primary" type="submit" id="authSubmit">Log in</button>
+          <button type="button" id="authSwitch">Need an account? Sign up</button>
+        </div>
+      </form>
+    </div>
+    <p class="muted" style="text-align:center;margin-top:20px">Built with Django REST Framework, PostgreSQL, JWT auth, Docker and GitHub Actions.</p>
+  </section>
+
+  <!-- App -->
+  <section id="app" class="hidden">
+    <div class="layout">
+      <aside class="card">
+        <div class="row" style="justify-content:space-between"><h3 style="margin:0">Your meetings</h3><button id="newBtn" class="primary">+ New</button></div>
+        <form id="newForm" class="hidden" style="margin-top:8px">
+          <label for="nt">Title</label><input id="nt" required maxlength="200" placeholder="e.g. Sprint planning">
+          <label for="nd">Date and time</label><input id="nd" type="datetime-local" required>
+          <label for="np">People (comma separated)</label><input id="np" placeholder="Asha, Ravi">
+          <div class="row" style="margin-top:12px"><button class="primary" type="submit">Create</button><button type="button" id="cancelNew">Cancel</button></div>
+        </form>
+        <div id="list" class="list"></div>
+      </aside>
+      <section class="card" id="detail">
+        <div class="empty" id="noSel">Pick a meeting on the left, or create a new one.</div>
+        <div id="sel" class="hidden">
+          <div class="row" style="justify-content:space-between;align-items:flex-start">
+            <div><h2 id="mTitle"></h2><div class="muted" id="mMeta"></div></div>
+            <button id="delBtn" class="danger">Delete</button>
+          </div>
+          <div class="section">
+            <h3>1. Transcript</h3>
+            <textarea id="tx" placeholder="Paste the meeting transcript here..."></textarea>
+            <div class="row" style="margin-top:10px">
+              <button id="saveTx">Save transcript</button>
+              <button id="sumBtn" class="primary">2. Generate summary and action items</button>
+            </div>
+          </div>
+          <div class="section" id="resWrap">
+            <h3>Summary</h3>
+            <div class="summary" id="sum"></div>
+            <h3 style="margin-top:18px">Action items</h3>
+            <div id="todos"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+<footer>Portfolio project by Shreya Gilda. Demo data is temporary.</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+  var API = "/api";
+  var token = localStorage.getItem("mn_token") || "";
+  var username = localStorage.getItem("mn_user") || "";
+  var meetings = [], current = null, signup = false;
+  var SAMPLE = "Asha: Thanks everyone for joining. Today we review the launch plan.\n" +
+    "We agreed to release the beta next Friday. QA found two bugs in checkout.\n" +
+    "Ravi will fix the checkout bugs by Thursday.\n" +
+    "Priya should schedule the client demo.\n" +
+    "Action: Update the release notes";
+
+  function $(id) { return document.getElementById(id); }
+  function toast(msg) { var t = $("toast"); t.textContent = msg; t.className = "show"; setTimeout(function () { t.className = ""; }, 3200); }
+  function show(el, on) { $(el).classList.toggle("hidden", !on); }
+  function busy(btn, on) { btn.disabled = on; }
+
+  function errText(data) {
+    if (!data) return "Something went wrong.";
+    if (typeof data === "string") return data;
+    if (data.detail) return data.detail;
+    var k = Object.keys(data)[0];
+    var v = data[k];
+    return (k ? k + ": " : "") + (Array.isArray(v) ? v[0] : v);
+  }
+  function api(path, method, body) {
+    var opts = { method: method || "GET", headers: { "Content-Type": "application/json" } };
+    if (token) opts.headers.Authorization = "Bearer " + token;
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    return fetch(API + path, opts).then(function (r) {
+      if (r.status === 204) return null;
+      return r.json().catch(function () { return null; }).then(function (data) {
+        if (r.status === 401 && token) { logout(); throw new Error("Session expired. Please log in again."); }
+        if (!r.ok) { var e = new Error(errText(data)); e.status = r.status; throw e; }
+        return data;
+      });
+    });
+  }
+
+  function setSession(access, name) {
+    token = access; username = name;
+    localStorage.setItem("mn_token", token); localStorage.setItem("mn_user", username);
+    render();
+  }
+  function logout() {
+    token = ""; username = ""; current = null; meetings = [];
+    localStorage.removeItem("mn_token"); localStorage.removeItem("mn_user");
+    render();
+  }
+  function login(u, p) {
+    return api("/auth/token/", "POST", { username: u, password: p }).then(function (d) { setSession(d.access, u); return loadMeetings(); });
+  }
+
+  function render() {
+    var on = !!token;
+    show("landing", !on); show("app", on); show("logout", on); show("who", on);
+    $("who").textContent = on ? "Signed in as " + username : "";
+    if (on) loadMeetings();
+  }
+
+  function fmt(iso) { return new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); }
+
+  function loadMeetings(selectId) {
+    return api("/meetings/?ordering=-created_at").then(function (d) {
+      meetings = d.results; renderList();
+      if (selectId) selectMeeting(selectId);
+    }).catch(function (e) { toast(e.message); });
+  }
+  function renderList() {
+    var box = $("list"); box.textContent = "";
+    if (!meetings.length) { var p = document.createElement("div"); p.className = "muted"; p.textContent = "No meetings yet. Click + New."; box.appendChild(p); return; }
+    meetings.forEach(function (m) {
+      var b = document.createElement("button");
+      b.className = "item" + (current && current.id === m.id ? " active" : "");
+      var t = document.createElement("strong"); t.textContent = m.title;
+      var s = document.createElement("small"); s.textContent = fmt(m.scheduled_at) + " · " + m.action_item_count + " action items";
+      b.appendChild(t); b.appendChild(s);
+      b.addEventListener("click", function () { selectMeeting(m.id); });
+      box.appendChild(b);
+    });
+  }
+
+  function selectMeeting(id) {
+    return api("/meetings/" + id + "/").then(function (m) {
+      current = m; renderList(); show("noSel", false); show("sel", true);
+      $("mTitle").textContent = m.title;
+      var people = (m.participants || []).join(", ");
+      $("mMeta").textContent = fmt(m.scheduled_at) + (people ? " · " + people : "");
+      $("tx").value = "";
+      return api("/meetings/" + id + "/transcript/").then(function (t) { $("tx").value = t.content; }, function (e) { if (e.status !== 404) throw e; })
+        .then(function () { return loadResults(); });
+    }).catch(function (e) { toast(e.message); });
+  }
+
+  function loadResults() {
+    var wrap = $("resWrap");
+    if (!current.summary) { show("resWrap", false); return Promise.resolve(); }
+    return api("/action-items/?meeting=" + current.id).then(function (d) { showResults(current.summary, d.results); });
+  }
+  function showResults(summary, items) {
+    show("resWrap", true);
+    $("sum").textContent = summary;
+    var box = $("todos"); box.textContent = "";
+    if (!items.length) { var p = document.createElement("div"); p.className = "muted"; p.textContent = "No action items were found in this transcript."; box.appendChild(p); return; }
+    items.forEach(function (it) {
+      var row = document.createElement("label"); row.className = "todo" + (it.done ? " done" : ""); row.style.margin = "0"; row.style.color = "inherit"; row.style.fontSize = "inherit";
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = it.done;
+      var wrap = document.createElement("div"); var sp = document.createElement("span"); sp.textContent = it.description; wrap.appendChild(sp);
+      if (it.assignee) { var sm = document.createElement("small"); sm.textContent = "Owner: " + it.assignee; wrap.appendChild(sm); }
+      cb.addEventListener("change", function () {
+        api("/action-items/" + it.id + "/", "PATCH", { done: cb.checked }).then(function () { it.done = cb.checked; row.classList.toggle("done", cb.checked); }).catch(function (e) { cb.checked = !cb.checked; toast(e.message); });
+      });
+      row.appendChild(cb); row.appendChild(wrap); box.appendChild(row);
+    });
+  }
+
+  // events
+  $("demo").addEventListener("click", function () {
+    var btn = $("demo"); busy(btn, true); btn.textContent = "Setting up your demo...";
+    var id = Math.random().toString(36).slice(2, 8), name = "guest-" + id, pw = "Demo" + Math.random().toString(36).slice(2, 10) + "!9x";
+    api("/auth/register/", "POST", { username: name, password: pw }).then(function () { return api("/auth/token/", "POST", { username: name, password: pw }); })
+      .then(function (d) { token = d.access; username = "Guest"; localStorage.setItem("mn_token", token); localStorage.setItem("mn_user", username); })
+      .then(function () { return api("/meetings/", "POST", { title: "Product launch planning", scheduled_at: new Date().toISOString(), participants: ["Asha", "Ravi", "Priya"] }); })
+      .then(function (m) { return api("/meetings/" + m.id + "/transcript/", "PUT", { content: SAMPLE }).then(function () { return m; }); })
+      .then(function (m) { return api("/meetings/" + m.id + "/summarize/", "POST").then(function () { return m; }); })
+      .then(function (m) { show("landing", false); show("app", true); show("logout", true); show("who", true); $("who").textContent = "Signed in as Guest"; return loadMeetings(m.id); })
+      .catch(function (e) { toast(e.message); })
+      .then(function () { busy(btn, false); btn.textContent = "Try the live demo"; });
+  });
+
+  $("authSwitch").addEventListener("click", function () {
+    signup = !signup;
+    $("authTitle").textContent = signup ? "Create an account" : "Log in";
+    $("authSubmit").textContent = signup ? "Sign up" : "Log in";
+    $("authSwitch").textContent = signup ? "Have an account? Log in" : "Need an account? Sign up";
+  });
+  $("authForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var u = $("u").value.trim(), p = $("p").value, btn = $("authSubmit"); busy(btn, true);
+    var go = signup ? api("/auth/register/", "POST", { username: u, password: p }).then(function () { return login(u, p); }) : login(u, p);
+    go.catch(function (e) { toast(e.message); }).then(function () { busy(btn, false); });
+  });
+  $("logout").addEventListener("click", logout);
+
+  $("newBtn").addEventListener("click", function () {
+    show("newForm", true);
+    var d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    $("nd").value = d; $("nt").focus();
+  });
+  $("cancelNew").addEventListener("click", function () { show("newForm", false); });
+  $("newForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var people = $("np").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+    api("/meetings/", "POST", { title: $("nt").value.trim(), scheduled_at: new Date($("nd").value).toISOString(), participants: people })
+      .then(function (m) { $("newForm").reset(); show("newForm", false); return loadMeetings(m.id); })
+      .catch(function (e) { toast(e.message); });
+  });
+
+  $("saveTx").addEventListener("click", function () {
+    var c = $("tx").value.trim(); if (!c) { toast("Paste a transcript first."); return; }
+    api("/meetings/" + current.id + "/transcript/", "PUT", { content: c }).then(function () { toast("Transcript saved."); }).catch(function (e) { toast(e.message); });
+  });
+  $("sumBtn").addEventListener("click", function () {
+    var c = $("tx").value.trim(); if (!c) { toast("Paste a transcript first."); return; }
+    var btn = $("sumBtn"); busy(btn, true);
+    api("/meetings/" + current.id + "/transcript/", "PUT", { content: c })
+      .then(function () { return api("/meetings/" + current.id + "/summarize/", "POST"); })
+      .then(function (d) { current.summary = d.summary; showResults(d.summary, d.action_items); return loadMeetings(); })
+      .catch(function (e) { toast(e.message); })
+      .then(function () { busy(btn, false); });
+  });
+  $("delBtn").addEventListener("click", function () {
+    if (!window.confirm("Delete this meeting and its action items?")) return;
+    api("/meetings/" + current.id + "/", "DELETE").then(function () { current = null; show("sel", false); show("noSel", true); return loadMeetings(); }).catch(function (e) { toast(e.message); });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
